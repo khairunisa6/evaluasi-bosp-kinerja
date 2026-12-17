@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Evaluasi Pelaksanaan BOSP Kinerja</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-badge">BOSP KINERJA &bull; SISTEM EVALUASI &amp; SERTIFIKAT</div>
+        <h1 id="headerTitle">Dashboard Evaluasi Pelaksanaan BOSP Kinerja</h1>
+        <p id="headerSubtitle">Peserta Fasnas, Penyusun/Narasumber, Unggah Dokumen Monitoring &amp; Pengiriman Sertifikat Otomatis</p>
+      </div>
+      <nav class="nav-tabs" aria-label="Navigasi Dashboard">
+        <button type="button" id="tabBtnPeserta" class="nav-tab active" onclick="switchView('peserta')">
+          Peserta Fasnas
+        </button>
+        <button type="button" id="tabBtnPenyusun" class="nav-tab" onclick="switchView('penyusun')">
+          Penyusun/Narasumber
+        </button>
+        <button type="button" id="tabBtnAdmin" class="nav-tab" onclick="switchView('admin')">
+          Dashboard Admin
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Banner Pengingat jika API_URL pada scripts.js belum diisi -->
+    <div id="apiConfigBanner" class="alert alert-danger hidden" style="max-width:900px; margin:0 auto 16px;"></div>
+
+    <!-- ==================== VIEW 1: PESERTA FASNAS ==================== -->
+    <section id="viewPeserta" class="form-shell">
+      <div id="masterDataAlert" class="alert alert-warning hidden"></div>
+      <div id="formLoadBanner" class="alert alert-warning hidden"></div>
+
+      <form id="evaluasiForm" onsubmit="handleFormSubmit(event)" novalidate>
+        <!-- Bagian 1: Identitas Peserta & Satuan Kerja -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-pill">1</span>
+            <div>
+              <h2 class="card-title">Identitas Peserta Fasnas &amp; Satuan Kerja</h2>
+              <p class="card-desc">
+                Lengkapi data di bawah ini untuk menerima sertifikat PDF secara otomatis ke email Anda
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="idMateriFokus">Materi/Fokus Pendampingan BOSP Kinerja <span class="req">*</span></label>
+              <select id="idMateriFokus" required onchange="handleMateriChange()">
+                <option value="">-- Pilih Materi/Fokus Pendampingan --</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="idNamaSatker">Nama Satuan Kerja (Satker) <span class="req">*</span></label>
+              <select id="idNamaSatker" required onchange="handleSatkerChange()">
+                <option value="">-- Memuat daftar Satuan Kerja... --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="idNamaPeserta">Nama Lengkap Peserta (Sesuai Sertifikat) <span class="req">*</span></label>
+              <select id="idNamaPeserta" required onchange="handlePesertaChange()">
+                <option value="">-- Pilih Satuan Kerja terlebih dahulu --</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="idNip">NIP / NIK / ID Pegawai (Opsional)</label>
+              <input type="text" id="idNip" placeholder="Contoh: 198504122010011005">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="idJabatan">Jabatan / Peran (Opsional)</label>
+              <input type="text" id="idJabatan" list="jabatanOptions" placeholder="Pilih atau ketik jabatan Anda...">
+              <datalist id="jabatanOptions">
+                <option value="Fasilitator Nasional">
+                <option value="Penanggung Jawab BOSP Satker">
+                <option value="Ketua Tim Monitoring &amp; Evaluasi">
+                <option value="Tim Pengelola / Teknis BOSP">
+                <option value="Pendamping / Pengawas">
+                <option value="Analis / Staf Pelaksana">
+              </datalist>
+            </div>
+            <div class="field">
+              <label class="field-label" for="idEmail">Alamat Email Aktif (Tujuan Sertifikat PDF) <span class="req">*</span></label>
+              <input type="email" id="idEmail" placeholder="nama@instansi.go.id" required>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian 2: Pertanyaan Evaluasi Dinamis -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-pill">2</span>
+            <div>
+              <h2 class="card-title" id="dynamicFormTitle">Instrumen Pertanyaan Evaluasi BOSP Kinerja</h2>
+              <p class="card-desc" id="dynamicFormDesc">Memuat daftar pertanyaan evaluasi...</p>
+            </div>
+          </div>
+
+          <div id="questionsContainer">
+            <div style="text-align:center; padding: 28px; color: var(--muted);">
+              <div class="spinner"></div>
+              Memuat pertanyaan evaluasi...
+            </div>
+          </div>
+        </div>
+
+        <!-- Bagian 3: Upload Dokumen Hasil Monitoring -->
+        <div class="card">
+          <div class="card-header">
+            <span class="step-pill">3</span>
+            <div>
+              <h2 class="card-title">Unggah Dokumen Hasil Monitoring</h2>
+              <p class="card-desc" id="uploadRuleDesc">
+                Unggah laporan, berita acara, atau bukti foto/dokumen monitoring (PDF, DOCX, XLSX, JPG/PNG).
+              </p>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+            <div class="dropzone-icon">&#128194;</div>
+            <div class="dropzone-title">Klik untuk memilih file atau seret dokumen ke sini</div>
+            <div class="dropzone-sub" id="dropzoneSub">Maksimal 5 file, masing-masing maksimal 10 MB</div>
+            <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" class="hidden" onchange="handleFilesSelected(this.files)">
+          </div>
+
+          <div id="selectedFilesList" class="file-list"></div>
+        </div>
+
+        <!-- Submit Area -->
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="font-size:13px; color:var(--muted);">
+            Data disimpan ke Google Spreadsheet &amp; dokumen diarsipkan otomatis berdasarkan Materi/Fokus.
+          </div>
+          <button type="submit" id="btnSubmitForm" class="btn btn-primary" style="padding:12px 26px; font-size:15px;">
+            Kirim Evaluasi &amp; Dapatkan Sertifikat
+          </button>
+        </div>
+      </form>
+
+      <!-- Halaman Sukses Setelah Submit Peserta Fasnas -->
+      <div id="successCard" class="card hidden">
+        <div style="text-align:center; padding:12px 0 20px;">
+          <div id="resStatusIcon" style="font-size:48px; margin-bottom:8px;">&#9989;</div>
+          <h2 id="resStatusHeading" style="margin:0; font-size:21px; color:var(--success);">Evaluasi Peserta Fasnas Berhasil Disimpan!</h2>
+          <div id="resStatusBadge" class="status-pill-lg badge-success">Sertifikat Terkirim</div>
+          <p style="margin:10px 0 0; color:var(--muted); font-size:14px;">
+            ID Submisi: <strong id="resSubmisiId">-</strong> &bull; Waktu: <span id="resSubmitTime">-</span>
+          </p>
+          <p style="margin:4px 0 0; color:var(--primary-dark); font-size:13.5px;">
+            Materi/Fokus: <strong id="resMateriFokus">-</strong>
+          </p>
+        </div>
+
+        <div id="resEmailAlert" class="alert alert-info"></div>
+
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:18px;">
+          <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Dokumen Monitoring yang Diunggah:</div>
+          <ul id="resFilesUl" style="margin:0; padding-left:18px; font-size:13.5px;"></ul>
+        </div>
+
+        <div style="text-align:center;">
+          <button type="button" class="btn btn-primary" onclick="resetEvaluasiForm()">
+            Isi Evaluasi Baru
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PENYUSUN / NARASUMBER ==================== -->
+    <section id="viewPenyusun" class="form-shell hidden">
+      <form id="penyusunForm" onsubmit="handlePenyusunSubmit(event)" novalidate>
+        <div class="card">
+          <div class="card-header">
+            <span class="step-pill" style="background:#ccfbf1; color:#0f766e;">&#127891;</span>
+            <div>
+              <h2 class="card-title">Pengiriman Sertifikat Tim Penyusun Materi &amp; Narasumber</h2>
+              <p class="card-desc">
+                Lengkapi data di bawah ini untuk menerima sertifikat PDF secara otomatis ke email Anda
+              </p>
+            </div>
+          </div>
+
+          <div id="pnMasterNote" class="alert alert-info hidden" style="font-size:12.5px;"></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="pnEmail">Email <span class="req">*</span></label>
+              <input type="email" id="pnEmail" placeholder="nama@instansi.go.id" required oninput="APP_STATE.pnAutoFilledEmail=false">
+              <p class="help-text" style="margin-top:4px;">Alamat email tujuan pengiriman sertifikat PDF.</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="pnPeran">Peran <span class="req">*</span></label>
+              <select id="pnPeran" required onchange="handlePnPeranChange()">
+                <option value="">-- Pilih Peran --</option>
+                <option value="Penyusun Materi">Penyusun Materi</option>
+                <option value="Narasumber">Narasumber</option>
+              </select>
+              <p class="help-text" style="margin-top:4px;">Jika memiliki 2 peran (Narasumber &amp; Penyusun), silakan kirim terpisah per peran.</p>
+            </div>
+          </div>
+
+          <div id="pnManualToggleWrap" class="hidden" style="margin:2px 0 14px;">
+            <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); cursor:pointer;">
+              <input type="checkbox" id="pnManualMode" style="width:auto; accent-color:var(--success); cursor:pointer;" onchange="handlePnManualModeChange()">
+              <span>Satuan Kerja / Nama saya belum ada di daftar spreadsheet (ketik manual)</span>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label id="pnSatkerLabel" class="field-label" for="pnSatuanKerjaSelect">Satuan Kerja <span class="req">*</span></label>
+              <select id="pnSatuanKerjaSelect" required onchange="handlePnSatkerChange()">
+                <option value="">-- Memuat daftar Satuan Kerja... --</option>
+              </select>
+              <input type="text" id="pnSatuanKerjaInput" class="hidden" placeholder="Ketik Satuan Kerja / Instansi..." oninput="handlePnSatkerInput()" onchange="handlePnSatkerInput()">
+              <p id="pnSatkerHelp" class="help-text" style="margin-top:4px;">Pilih Satuan Kerja terlebih dahulu untuk membuka pilihan Nama Lengkap sesuai padanan di spreadsheet.</p>
+            </div>
+            <div class="field">
+              <label id="pnNamaLabel" class="field-label" for="pnNamaLengkapSelect">Nama Lengkap <span class="req">*</span></label>
+              <select id="pnNamaLengkapSelect" required disabled onchange="handlePnNamaSelectChange()">
+                <option value="">-- Pilih Satuan Kerja terlebih dahulu --</option>
+              </select>
+              <input type="text" id="pnNamaLengkapInput" class="hidden" disabled placeholder="Isi Satuan Kerja terlebih dahulu...">
+              <p class="help-text" style="margin-top:4px;">Sesuai padanan spreadsheet &amp; nama file sertifikat (<code>Nama Lengkap-Satuan Kerja.pdf</code>).</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="pnMateriFokus">Materi/Fokus Pendampingan BOSP Kinerja <span id="pnMateriReqTag" class="help-text" style="font-weight:500;">(Opsional)</span></label>
+            <select id="pnMateriFokus" onchange="APP_STATE.pnAutoFilledMateri=false">
+              <option value="">-- Pilih Materi/Fokus Pendampingan --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Bagian Upload Dokumen Hasil Monitoring (Khusus & Wajib saat Peran Narasumber dipilih) -->
+        <div id="pnUploadSection" class="card hidden">
+          <div class="card-header">
+            <span class="step-pill" style="background:#ccfbf1; color:#0f766e;">&#128196;</span>
+            <div>
+              <h2 class="card-title">Unggah Dokumen Hasil Monitoring <span class="req">*</span></h2>
+              <p class="card-desc">
+                Wajib diisi untuk peran Narasumber. Format file yang diperbolehkan hanya PDF atau Word (<code>.pdf</code>, <code>.doc</code>, <code>.docx</code>).
+              </p>
+            </div>
+          </div>
+
+          <div id="pnDropzone" class="dropzone" onclick="document.getElementById('pnFileInput').click()">
+            <div class="dropzone-icon">&#128194;</div>
+            <div class="dropzone-title">Klik untuk memilih file PDF atau Word, atau seret dokumen ke sini</div>
+            <div class="dropzone-sub" id="pnDropzoneSub">Format: PDF, DOC, atau DOCX &bull; Maksimal 5 file, masing-masing maks 10 MB</div>
+            <input
+              type="file"
+              id="pnFileInput"
+              multiple
+              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              class="hidden"
+              onchange="handlePnFilesSelected(this.files)"
+            >
+          </div>
+
+          <div id="pnUploadError" class="alert alert-danger hidden" style="margin-top:12px; margin-bottom:0;"></div>
+          <div id="pnSelectedFilesList" class="file-list"></div>
+        </div>
+
+        <div class="card" style="display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:12px;">
+          <button type="submit" id="btnSubmitPenyusun" class="btn btn-success" style="padding:12px 26px; font-size:15px;">
+            Kirim Sertifikat Penyusun/Narasumber
+          </button>
+        </div>
+      </form>
+
+      <!-- Halaman Sukses Penyusun/Narasumber -->
+      <div id="pnSuccessCard" class="card hidden">
+        <div style="text-align:center; padding:12px 0 20px;">
+          <div id="pnResStatusIcon" style="font-size:48px; margin-bottom:8px;">&#9989;</div>
+          <h2 id="pnResStatusHeading" style="margin:0; font-size:21px; color:var(--success);">Permintaan Sertifikat Berhasil Diproses!</h2>
+          <div id="pnResStatusBadge" class="status-pill-lg badge-success">Sertifikat Terkirim</div>
+          <p style="margin:10px 0 0; color:var(--muted); font-size:14px;">
+            ID Submisi: <strong id="pnResSubmisiId">-</strong> &bull; Waktu: <span id="pnResSubmitTime">-</span>
+          </p>
+          <p id="pnResMateriRow" style="margin:4px 0 0; color:#0f766e; font-size:13.5px;">
+            Materi/Fokus: <strong id="pnResMateriFokus">-</strong>
+          </p>
+        </div>
+
+        <div id="pnResEmailAlert" class="alert alert-info"></div>
+
+        <div id="pnResFilesBox" class="hidden" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:18px;">
+          <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Dokumen Monitoring yang Diunggah:</div>
+          <ul id="pnResFilesUl" style="margin:0; padding-left:18px; font-size:13.5px;"></ul>
+        </div>
+
+        <div style="text-align:center;">
+          <button type="button" class="btn btn-success" onclick="resetPenyusunForm()">
+            Kirim Sertifikat Lainnya
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: DASHBOARD ADMIN ==================== -->
+    <section id="viewAdmin" class="hidden">
+      <!-- Gate Login PIN Admin -->
+      <div id="adminLoginCard" class="card form-shell" style="max-width:440px;">
+        <div class="card-header">
+          <span class="step-pill">&#128274;</span>
+          <div>
+            <h2 class="card-title">Akses Dashboard Admin / Panitia</h2>
+            <p class="card-desc">Masukkan PIN Admin untuk melihat rekapitulasi Peserta Fasnas, Penyusun/Narasumber, folder sertifikat, dan pengiriman email.</p>
+          </div>
+        </div>
+        <form onsubmit="handleAdminLogin(event)">
+          <div class="field">
+            <label class="field-label" for="adminPinInput">PIN Admin</label>
+            <input type="password" id="adminPinInput" placeholder="Masukkan PIN Admin..." required>
+          </div>
+          <div id="adminPinError" class="alert alert-danger hidden"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Masuk ke Dashboard</button>
+        </form>
+      </div>
+
+      <!-- Konten Utama Admin -->
+      <div id="adminContent" class="hidden">
+        <!-- Sub-Tab Admin -->
+        <div class="subtabs">
+          <button type="button" id="adminSubTabPeserta" class="subtab active" onclick="switchAdminSubTab('peserta')">
+            Rekap Peserta Fasnas
+          </button>
+          <button type="button" id="adminSubTabPenyusun" class="subtab" onclick="switchAdminSubTab('penyusun')">
+            Rekap Penyusun/Narasumber
+          </button>
+          <span id="masterInfoBadge" class="master-badge">Master: -</span>
+        </div>
+
+        <!-- KPI Statistik -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label" id="kpiTotalLabel">Total Evaluasi Masuk</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sertifikat Terkirim</div>
+            <div class="kpi-value" style="color:var(--success);" id="kpiTerkirim">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Menunggu / Gagal</div>
+            <div class="kpi-value" style="color:var(--warning);" id="kpiPending">0</div>
+            <div class="kpi-sub" id="kpiPendingDetail">Antrian Kuota: 0 &bull; PDF: 0 &bull; Gagal: 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sisa Kuota Email Hari Ini</div>
+            <div class="kpi-value" style="color:var(--primary);" id="kpiQuota">-</div>
+            <div class="kpi-sub" id="kpiQuotaDetail">Sumber: - &bull; Cadangan: -</div>
+            <div class="relay-row">
+              <span id="kpiQuotaSourceChip" class="quota-source-chip">Memeriksa...</span>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px; font-size:11.5px;" onclick="handleTestRelay()">Tes Relay</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Trigger Otomatis Harian & Antrian Kuota -->
+        <div class="card" style="padding:16px 20px;">
+          <div class="trigger-panel">
+            <div class="trigger-meta">
+              <div class="trigger-title-row">
+                <strong style="font-size:14px;">Antrian Otomatis &amp; Trigger Harian</strong>
+                <span id="triggerStatusBadge" class="badge badge-warning">Memeriksa...</span>
+              </div>
+              <div id="triggerScheduleInfo" class="trigger-sub">
+                Jadwal eksekusi harian otomatis untuk Peserta Fasnas, Narasumber &amp; Penyusun Materi.
+              </div>
+              <div id="triggerLastRunInfo" class="trigger-sub"></div>
+              <div id="triggerErrorAlert" class="alert alert-danger hidden" style="margin:6px 0 0; padding:8px 12px; font-size:12.5px;"></div>
+            </div>
+            <div class="trigger-controls">
+              <select id="triggerHourSelect" style="width:128px;" aria-label="Jam Trigger Harian (WIB)"></select>
+              <button type="button" id="btnEnableTrigger" class="btn btn-primary btn-sm" onclick="handleSaveTrigger('enable')">Aktifkan / Simpan Jam</button>
+              <button type="button" id="btnDisableTrigger" class="btn btn-outline btn-sm" onclick="handleSaveTrigger('disable')">Nonaktifkan</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="handleRunAutoQueueNow()">Jalankan Semua Antrian</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tautan Cepat Resource Google Workspace -->
+        <div class="card" style="padding:16px 20px;">
+          <div class="toolbar" style="margin-bottom:0;">
+            <div class="toolbar-group">
+              <strong style="font-size:13.5px;">Akses Cepat:</strong>
+              <a id="linkSpreadsheet" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Google Spreadsheet</a>
+              <a id="linkMonitoringFolder" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Folder Monitoring</a>
+              <a id="linkCertFolder" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Sertifikat Peserta</a>
+              <a id="linkNarasumberCertFolder" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Sertifikat Narasumber</a>
+              <a id="linkPenyusunCertFolder" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Sertifikat Penyusun</a>
+              <a id="linkGoogleForm" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm hidden">Google Form Sumber</a>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openSettingsModal()">Pengaturan Sumber, Relay &amp; PIN</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="adminLogout()">Keluar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Rekapitulasi -->
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <input type="text" id="adminSearchInput" placeholder="Cari Nama, Satker, Materi, atau Email..." style="width:260px;" oninput="renderAdminTable()">
+              <select id="adminFilterMateri" style="width:230px;" onchange="renderAdminTable()">
+                <option value="ALL">Semua Materi/Fokus</option>
+              </select>
+              <select id="adminFilterStatus" style="width:185px;" onchange="renderAdminTable()">
+                <option value="ALL">Semua Status Email</option>
+                <option value="Terkirim">Terkirim</option>
+                <option value="Menunggu Antrian">Menunggu Antrian</option>
+                <option value="Menunggu Sertifikat">Menunggu Sertifikat</option>
+                <option value="Gagal Kirim">Gagal Kirim</option>
+                <option value="Gagal Pencarian">Gagal Pencarian</option>
+              </select>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="btn btn-outline btn-sm" onclick="openCertScanModal()">Cek Folder Sertifikat</button>
+              <button type="button" id="btnSyncPending" class="btn btn-success btn-sm" onclick="handleSyncPending()">Kirim Tertunda (Peserta Fasnas)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="loadAdminDashboard()">Muat Ulang</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead id="adminTableHead">
+                <tr>
+                  <th>Waktu &amp; ID</th>
+                  <th>Peserta (By Name)</th>
+                  <th>Satker, Materi &amp; Email</th>
+                  <th>Dokumen Monitoring</th>
+                  <th>Status Sertifikat PDF</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody">
+                <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muted);">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="overlay">
+    <div class="modal" style="max-width:360px; text-align:center;">
+      <div class="spinner"></div>
+      <div id="loadingText" style="font-weight:600; font-size:14.5px;">Memproses...</div>
+    </div>
+  </div>
+
+  <!-- Modal Detail Jawaban -->
+  <div id="detailModal" class="overlay" onclick="closeModalOnBackdrop(event, 'detailModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">Detail Evaluasi</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('detailModal')">Tutup</button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Kirim Ulang Sertifikat -->
+  <div id="resendModal" class="overlay" onclick="closeModalOnBackdrop(event, 'resendModal')">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3>Kirim / Kirim Ulang Sertifikat PDF</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('resendModal')">Tutup</button>
+      </div>
+      <form onsubmit="handleResendSubmit(event)">
+        <input type="hidden" id="resendRowIndex">
+        <input type="hidden" id="resendRecordType" value="peserta">
+        <p id="resendSchoolInfo" style="font-size:13.5px; margin-top:0;"></p>
+        <div class="field">
+          <label class="field-label" for="resendEmailInput">Email Tujuan Sertifikat</label>
+          <input type="email" id="resendEmailInput" required>
+          <p class="help-text" style="margin-top:4px;">Anda dapat memperbaiki alamat email jika terjadi salah ketik sebelumnya.</p>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('resendModal')">Batal</button>
+          <button type="submit" class="btn btn-primary">Cocokkan &amp; Kirim Email</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Daftar PDF Sertifikat -->
+  <div id="certScanModal" class="overlay" onclick="closeModalOnBackdrop(event, 'certScanModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Daftar File PDF pada 3 Folder Sertifikat</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('certScanModal')">Tutup</button>
+      </div>
+      <div id="certScanBody">Memindai folder...</div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Admin -->
+  <div id="settingsModal" class="overlay" onclick="closeModalOnBackdrop(event, 'settingsModal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Pengaturan Sumber, Relay belajar.id &amp; PIN</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('settingsModal')">Tutup</button>
+      </div>
+      <form onsubmit="handleSaveSettings(event)">
+        <div class="field">
+          <label class="field-label" for="cfgGoogleFormId">URL atau ID Google Form di Drive (Opsional)</label>
+          <input type="text" id="cfgGoogleFormId" placeholder="Tempel URL atau ID Google Form Anda...">
+          <p class="help-text" style="margin-top:4px;">Jika diisi, pertanyaan evaluasi otomatis diambil dari Google Form tersebut. Kosongkan untuk memakai sheet Master_Pertanyaan.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfgMonitoringFolderId">URL atau ID Folder Monitoring Google Drive</label>
+          <input type="text" id="cfgMonitoringFolderId" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfgCertFolderId">URL atau ID Folder Sertifikat Peserta Fasnas</label>
+          <input type="text" id="cfgCertFolderId" required>
+          <p class="help-text" style="margin-top:4px;">Berisi 4 subfolder sesuai nama Materi/Fokus Pendampingan BOSP Kinerja.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfgNarasumberCertFolderId">URL atau ID Folder Sertifikat Narasumber</label>
+          <input type="text" id="cfgNarasumberCertFolderId" required>
+          <p class="help-text" style="margin-top:4px;">Berisi 4 subfolder sesuai nama Materi/Fokus Pendampingan BOSP Kinerja.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfgPenyusunCertFolderId">URL atau ID Folder Sertifikat Penyusun Materi</label>
+          <input type="text" id="cfgPenyusunCertFolderId" required>
+          <p class="help-text" style="margin-top:4px;">Berisi file PDF sertifikat langsung berdasarkan nama (tanpa subfolder Materi/Fokus).</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfgSpreadsheetId">URL atau ID Google Spreadsheet</label>
+          <input type="text" id="cfgSpreadsheetId" required>
+        </div>
+
+        <!-- Pengaturan Skema 2: Relay Email belajar.id -->
+        <div class="settings-divider">
+          <div style="font-weight:700; font-size:14px; color:var(--primary-dark); margin-bottom:10px;">
+            Skema 2 — Relay Pengiriman Email via akun <code>belajar.id</code>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; margin-bottom:12px; cursor:pointer;">
+            <input type="checkbox" id="cfgEmailRelayEnabled" style="width:auto; accent-color:var(--primary);">
+            <span>Aktifkan pengiriman email melalui Relay <code>belajar.id</code></span>
+          </label>
+          <div class="field">
+            <label class="field-label" for="cfgEmailRelayUrl">URL Web App Relay <code>belajar.id</code> (<code>/exec</code>)</label>
+            <input type="text" id="cfgEmailRelayUrl" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div class="field">
+            <label class="field-label" for="cfgEmailRelaySecretToken">Secret Token Relay (kosongkan jika tidak ingin mengubah)</label>
+            <input type="password" id="cfgEmailRelaySecretToken" placeholder="Masukkan token yang sama dengan Relay_BelajarId.gs">
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="cfgEmailRelayFallback" style="width:auto; accent-color:var(--primary);">
+            <span>Fallback otomatis ke Gmail utama jika relay error jaringan / belum diisi</span>
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="field">
+            <label class="field-label" for="cfgQuotaReserve">Batas Cadangan Kuota Email</label>
+            <input type="number" id="cfgQuotaReserve" min="0" max="500" placeholder="Contoh: 2">
+            <p class="help-text" style="margin-top:4px;">Antrian otomatis berhenti saat sisa kuota menyentuh angka ini.</p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="cfgAutoTriggerHour">Jam Trigger Otomatis (0–23 WIB)</label>
+            <input type="number" id="cfgAutoTriggerHour" min="0" max="23" placeholder="Contoh: 7">
+            <p class="help-text" style="margin-top:4px;">Jadwal jalan harian untuk memproses antrian otomatis.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="cfgNewPin">Ubah PIN Admin (kosongkan jika tidak ingin mengubah)</label>
+          <input type="password" id="cfgNewPin" placeholder="PIN baru...">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('settingsModal')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Verifikasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./scripts.js"></script>
+</body>
+</html>
